@@ -536,7 +536,7 @@ function viewHistory() {
   if (!es.length) return `<div class="card empty"><div>🧾</div>Bu oyda yozuv yo'q.</div>`;
   const days = {}; es.forEach(e => { const d = new Date(e.t * 1000); const k = `${d.getDate()} ${MONTHS[d.getMonth()]}`; (days[k] = days[k] || []).push(e); });
   return Object.entries(days).map(([d, list]) => `<div class="day">${d}</div><div class="card" style="padding:4px 14px">${list.map(entryRow).join("")}</div>`).join("")
-    + `<div class="demo">Yozuvni o'chirish uchun ustiga bosing</div>`;
+    + `<div class="demo">Yozuvni tuzatish yoki o'chirish uchun ustiga bosing</div>`;
 }
 
 function viewDebts() {
@@ -597,15 +597,18 @@ async function quickAdd(text) {
   confirmPersonSheet(p);
 }
 
-async function saveEntry(p, at) {
+async function saveEntry(p, at, editId) {
+  const old = editId ? S.entries.find(x => x.id === editId) : null;
+  if (old) S.entries = S.entries.filter(x => x.id !== editId);
   if (p.k === "r") {
     const owed = debtBalances()[p.p + "|" + p.c] || 0;
-    if (p.a > owed) { toast(`${p.p}ning qarzi faqat ${owed ? fmt(owed, p.c) : "yo'q"}`); haptic("error"); return false; }
+    if (p.a > owed) { if (old) S.entries.push(old); toast(`${p.p}ning qarzi faqat ${owed ? fmt(owed, p.c) : "yo'q"}`); haptic("error"); return false; }
   }
-  const e = { id: Date.now(), t: Math.floor((at || Date.now()) / 1000), k: p.k, p: p.k === "o" ? null : p.p, a: p.a, c: p.c, m: p.k === "o" ? "Naqd" : p.m, n: p.n || "" };
+  const e = { id: old ? old.id : Date.now(), t: Math.floor((at || Date.now()) / 1000), k: p.k, p: p.k === "o" ? null : p.p, a: p.a, c: p.c, m: p.k === "o" ? "Naqd" : p.m, n: p.n || "" };
   S.entries.push(e); await saveMonth(entryYm(e));
+  if (old && entryYm(old) !== entryYm(e)) await saveMonth(entryYm(old));
   haptic("success");
-  toast(`✅ Saqlandi: ${e.k === "o" ? "Oylik" : e.p} — ${fmt(e.a, e.c)}`);
+  toast(`${old ? "✏️ Tuzatildi" : "✅ Saqlandi"}: ${e.k === "o" ? "Oylik" : e.p} — ${fmt(e.a, e.c)}`);
   const d = new Date(e.t * 1000); ym = [d.getFullYear(), d.getMonth() + 1];
   closeSheet(); render(); return true;
 }
@@ -622,11 +625,13 @@ $("#scrim").onclick = closeSheet;
 if (IN_TG) tg.BackButton.onClick(closeSheet);
 
 function addSheet(pre = {}) {
-  const st = { k: pre.k || "s", p: pre.p || null, c: pre.c || "UZS", a: "", m: "Naqd", n: "" };
+  const ed = pre.edit || null;
+  const st = ed ? { k: ed.k, p: ed.p, c: ed.c, a: ed.c === "USD" ? String(ed.a / 100) : grp(ed.a), m: ed.m, n: ed.n }
+                : { k: pre.k || "s", p: pre.p || null, c: pre.c || "UZS", a: "", m: "Naqd", n: "" };
   const draw = () => {
     const people = S.people.map(x => x.n);
     const chips = st.c === "USD" ? USD_CHIPS.map(v => [v * 100, v + "$"]) : UZS_CHIPS.map(v => [v, grp(v)]);
-    openSheet(`<h2>Yangi yozuv</h2>
+    openSheet(`<h2>${ed ? "✏️ Yozuvni tuzatish" : "Yangi yozuv"}</h2>
       <div class="field"><div class="seg" id="kSeg">${Object.entries({ s: "💸 Berdim", o: "💵 Oylik", d: "🤝 Qarz berdim", r: "↩️ Qarz qaytdi" })
         .map(([k, l]) => `<button data-k="${k}" class="${st.k === k ? "on" : ""}">${l}</button>`).join("")}</div></div>
       ${st.k === "o" ? "" : `<div class="field"><label>${st.k === "r" ? "Kim qaytardi?" : "Kimga?"}</label><div class="chips" id="pCh">${people.map(n =>
@@ -638,7 +643,7 @@ function addSheet(pre = {}) {
       ${st.k === "o" ? "" : `<div class="field"><label>To'lov usuli</label><div class="chips" id="mCh">${METHODS.map(m =>
         `<button class="chip ${st.m === m ? "on" : ""}" data-m="${m}">${METHOD_ICON[m]} ${m}</button>`).join("")}</div></div>`}
       <div class="field"><label>Izoh — nima uchun?</label><textarea class="note" id="nIn" rows="2" placeholder="masalan: bozorlik, bog'cha to'lovi">${esc(st.n)}</textarea></div>
-      <button class="btn" id="saveB">Saqlash</button>`, s => {
+      <button class="btn" id="saveB">${ed ? "Tuzatishni saqlash" : "Saqlash"}</button>`, s => {
       const sync = () => { st.a = $("#aIn").value; st.n = $("#nIn").value; };
       s.querySelectorAll("#kSeg button").forEach(b => b.onclick = () => { sync(); st.k = b.dataset.k; draw(); });
       s.querySelectorAll("#pCh [data-p]").forEach(b => b.onclick = () => { sync(); st.p = b.dataset.p; draw(); });
@@ -651,7 +656,7 @@ function addSheet(pre = {}) {
         if (st.k !== "o" && !st.p) { toast("Kimga ekanini tanlang"); haptic("error"); return; }
         const pa = parseAmount(st.a + (st.c === "USD" ? "$" : ""));
         if (!pa || pa[1] !== st.c) { toast("Summani kiriting"); haptic("error"); return; }
-        await saveEntry({ k: st.k, p: st.p, a: pa[0], c: st.c, m: st.m, n: st.n.trim() });
+        await saveEntry({ k: st.k, p: st.p, a: pa[0], c: st.c, m: st.m, n: st.n.trim() }, ed ? ed.t * 1000 : undefined, ed ? ed.id : undefined);
       };
     });
   };
@@ -690,8 +695,9 @@ function entrySheet(id) {
   const e = S.entries.find(x => x.id === id); if (!e) return;
   openSheet(`<h2>Yozuv</h2><div style="padding:0 2px 12px">${entryRow(e)}</div>
     <p style="color:var(--hint);font-size:13px;margin:0 0 14px">${new Date(e.t * 1000).toLocaleString("uz-UZ")}</p>
-    <button class="btn red" id="eDel">🗑 O'chirish</button><button class="btn ghost" id="eNo">Yopish</button>`, () => {
+    <button class="btn" id="eEdit">✏️ Tuzatish</button><button class="btn red" id="eDel">🗑 O'chirish</button><button class="btn ghost" id="eNo">Yopish</button>`, () => {
     $("#eNo").onclick = closeSheet;
+    $("#eEdit").onclick = () => addSheet({ edit: e });
     $("#eDel").onclick = async () => {
       const mk = entryYm(e); S.entries = S.entries.filter(x => x.id !== id); await saveMonth(mk);
       haptic("warning"); toast("🗑 O'chirildi"); closeSheet(); render();
