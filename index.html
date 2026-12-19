@@ -1,0 +1,817 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Hisoblash</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+:root{
+  --bg:var(--tg-theme-secondary-bg-color,#f2f3f7);
+  --card:var(--tg-theme-bg-color,#ffffff);
+  --text:var(--tg-theme-text-color,#14161a);
+  --hint:var(--tg-theme-hint-color,#8a8f98);
+  --accent:var(--tg-theme-button-color,#2f7cf6);
+  --accent-text:var(--tg-theme-button-text-color,#ffffff);
+  --danger:#e5484d; --ok:#1f9d55; --warn:#f2a20c;
+  --line:color-mix(in srgb,var(--hint) 22%,transparent);
+  --soft:color-mix(in srgb,var(--accent) 10%,var(--card));
+  --r:18px;
+}
+@media (prefers-color-scheme:dark){
+  :root:not(.tg){--bg:#0f1115;--card:#1a1d23;--text:#eef0f3;--hint:#8b919c}
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--text);
+  font:15px/1.35 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,sans-serif}
+body{padding-bottom:calc(84px + env(safe-area-inset-bottom))}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
+input,textarea{font:inherit;color:var(--text)}
+.num{font-variant-numeric:tabular-nums}
+#app{max-width:520px;margin:0 auto;padding:12px 14px}
+
+/* header */
+.top{display:flex;align-items:center;justify-content:space-between;margin:4px 2px 12px}
+.month{display:flex;align-items:center;gap:6px;font-weight:700;font-size:20px}
+.month button{width:34px;height:34px;border-radius:50%;background:var(--card);font-size:18px;color:var(--hint)}
+.month span{min-width:132px;text-align:center}
+
+/* cards */
+.card{background:var(--card);border-radius:var(--r);padding:16px;margin-bottom:12px}
+.card h3{margin:0 0 12px;font-size:13px;font-weight:600;color:var(--hint);text-transform:uppercase;letter-spacing:.04em}
+.hero{background:linear-gradient(135deg,var(--accent),color-mix(in srgb,var(--accent) 55%,#7b3cf0));color:#fff}
+.hero .lbl{opacity:.8;font-size:13px}
+.hero .big{font-size:32px;font-weight:800;letter-spacing:-.02em;margin:2px 0 12px}
+.hero .row{display:flex;gap:10px}
+.hero .row>div{flex:1;background:rgba(255,255,255,.14);border-radius:12px;padding:8px 10px}
+.hero .row b{display:block;font-size:15px}
+.bar{height:8px;border-radius:8px;background:rgba(255,255,255,.22);overflow:hidden;margin:4px 0 12px}
+.bar i{display:block;height:100%;background:#fff;border-radius:8px;transition:width .6s cubic-bezier(.2,.8,.2,1)}
+.sub{font-size:12px;opacity:.85;margin-top:8px}
+
+/* info */
+.info{background:var(--soft);border:1px solid color-mix(in srgb,var(--accent) 25%,transparent)}
+.info p{margin:0 0 6px;font-size:14px}
+.info ul{margin:0;padding-left:18px;font-size:13.5px}
+.info li{margin:4px 0}
+.info .x{float:right;color:var(--hint);font-size:20px;line-height:1;margin:-4px -4px 0 8px}
+
+/* quick input */
+.quick{display:flex;gap:8px;align-items:center;padding:8px 8px 8px 14px}
+.quick input{flex:1;border:0;outline:0;background:none;padding:8px 0}
+.quick button{width:38px;height:38px;border-radius:50%;background:var(--accent);color:var(--accent-text);font-size:18px}
+
+/* donut + legend */
+.donut-wrap{display:flex;align-items:center;gap:16px}
+.donut{width:132px;height:132px;flex:none;position:relative}
+.donut svg{transform:rotate(-90deg)}
+.donut circle{transition:stroke-width .2s,opacity .2s;cursor:pointer}
+.donut .c{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
+.donut .c b{font-size:15px}.donut .c small{color:var(--hint);font-size:11px}
+.legend{flex:1;min-width:0}
+.prow{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--line);cursor:pointer}
+.prow:last-child{border:0}
+.av{width:36px;height:36px;border-radius:12px;flex:none;display:flex;align-items:center;justify-content:center;font-size:18px}
+.pinfo{flex:1;min-width:0}
+.pinfo .n{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pinfo .m{height:5px;border-radius:5px;background:var(--line);margin-top:5px;overflow:hidden}
+.pinfo .m i{display:block;height:100%;border-radius:5px}
+.pamt{text-align:right;font-weight:600;white-space:nowrap}
+.pamt small{display:block;color:var(--hint);font-weight:500;font-size:12px}
+
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{padding:8px 12px;border-radius:12px;background:var(--bg);font-size:14px;white-space:nowrap}
+.chip b{margin-left:4px}
+.chip.on{background:var(--accent);color:var(--accent-text)}
+.tiles{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+.tile{background:var(--bg);border-radius:12px;padding:10px 12px}
+.tile small{color:var(--hint)}.tile b{display:block;margin-top:2px}
+
+/* trend */
+.trend{display:flex;align-items:flex-end;gap:10px;height:120px;padding-top:8px}
+.trend .col{flex:1;display:flex;flex-direction:column;align-items:center;gap:6px;height:100%;justify-content:flex-end}
+.trend .b{width:100%;max-width:34px;border-radius:8px 8px 4px 4px;background:color-mix(in srgb,var(--accent) 35%,transparent);transition:height .6s cubic-bezier(.2,.8,.2,1)}
+.trend .col.cur .b{background:var(--accent)}
+.trend small{font-size:11px;color:var(--hint)}
+
+/* history */
+.day{font-size:13px;color:var(--hint);font-weight:600;margin:16px 4px 6px}
+.erow{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
+.erow:last-child{border:0}
+.erow .pinfo .m2{color:var(--hint);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.badge{display:inline-block;font-size:11px;padding:1px 6px;border-radius:6px;background:var(--bg);color:var(--hint);margin-left:4px;vertical-align:1px}
+.minus{color:var(--text)}.plus{color:var(--ok)}.debt{color:var(--warn)}
+.empty{text-align:center;color:var(--hint);padding:40px 10px}
+.empty div{font-size:42px;margin-bottom:8px}
+
+/* tabbar */
+nav{position:fixed;left:0;right:0;bottom:0;background:color-mix(in srgb,var(--card) 92%,transparent);
+  backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border-top:1px solid var(--line);
+  display:flex;justify-content:space-around;align-items:center;padding:6px 6px calc(6px + env(safe-area-inset-bottom));z-index:5}
+nav button{display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11px;color:var(--hint);padding:4px 10px;min-width:58px}
+nav button span{font-size:21px;line-height:1.1}
+nav button.on{color:var(--accent)}
+nav .add{width:54px;height:54px;border-radius:18px;background:var(--accent);color:var(--accent-text);font-size:28px;
+  margin-top:-26px;box-shadow:0 8px 20px color-mix(in srgb,var(--accent) 45%,transparent);min-width:0;justify-content:center}
+
+/* sheet */
+.scrim{position:fixed;inset:0;background:rgba(0,0,0,.38);opacity:0;pointer-events:none;transition:opacity .25s;z-index:9}
+.scrim.on{opacity:1;pointer-events:auto}
+.sheet{position:fixed;left:0;right:0;bottom:0;max-width:520px;margin:0 auto;background:var(--card);border-radius:22px 22px 0 0;
+  max-height:92vh;overflow:auto;transform:translateY(105%);transition:transform .32s cubic-bezier(.2,.8,.2,1);z-index:10;
+  padding:8px 16px calc(16px + env(safe-area-inset-bottom))}
+.sheet.on{transform:none}
+.grab{width:38px;height:5px;border-radius:5px;background:var(--line);margin:4px auto 10px}
+.sheet h2{margin:0 0 14px;font-size:19px}
+.field{margin-bottom:16px}
+.field>label{display:block;font-size:13px;color:var(--hint);margin-bottom:8px;font-weight:600}
+.seg{display:grid;grid-template-columns:repeat(2,1fr);gap:6px;background:var(--bg);padding:4px;border-radius:14px}
+.seg button{padding:9px 6px;border-radius:10px;font-size:14px;font-weight:600;color:var(--hint)}
+.seg button.on{background:var(--card);color:var(--text);box-shadow:0 1px 4px rgba(0,0,0,.08)}
+.amount{display:flex;align-items:baseline;gap:8px;border-bottom:2px solid var(--accent);padding:4px 0 6px;margin-bottom:10px}
+.amount input{flex:1;border:0;outline:0;background:none;font-size:34px;font-weight:800;min-width:0;letter-spacing:-.02em}
+.amount .cur{display:flex;gap:4px}
+.amount .cur button{padding:6px 10px;border-radius:10px;background:var(--bg);font-weight:700;color:var(--hint)}
+.amount .cur button.on{background:var(--accent);color:var(--accent-text)}
+.note{width:100%;border:0;outline:0;background:var(--bg);border-radius:12px;padding:12px;resize:none}
+.btn{width:100%;padding:15px;border-radius:14px;background:var(--accent);color:var(--accent-text);font-weight:700;font-size:16px}
+.btn:disabled{opacity:.45}
+.btn.ghost{background:var(--bg);color:var(--text)}
+.btn.red{background:color-mix(in srgb,var(--danger) 12%,var(--card));color:var(--danger)}
+.btn+.btn{margin-top:8px}
+.list-btn{display:flex;align-items:center;gap:12px;width:100%;padding:13px 0;border-bottom:1px solid var(--line);text-align:left}
+.list-btn:last-child{border:0}
+.list-btn span{font-size:20px;width:28px;text-align:center}
+.list-btn div{flex:1}.list-btn small{display:block;color:var(--hint);font-size:12.5px}
+
+#toast{position:fixed;left:50%;bottom:calc(96px + env(safe-area-inset-bottom));transform:translate(-50%,20px);
+  background:#1c1f24;color:#fff;padding:10px 16px;border-radius:14px;font-size:14px;opacity:0;transition:.25s;z-index:20;
+  max-width:90vw;text-align:center;pointer-events:none}
+#toast.on{opacity:1;transform:translate(-50%,0)}
+.fade{animation:fade .35s ease}
+@keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+/* report */
+.period{display:flex;gap:6px;overflow-x:auto;margin:4px 0 12px;scrollbar-width:none}
+.period::-webkit-scrollbar{display:none}
+.period button{padding:8px 14px;border-radius:12px;background:var(--card);font-weight:600;font-size:14px;color:var(--hint);white-space:nowrap}
+.period button.on{background:var(--accent);color:var(--accent-text)}
+.flow{display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.flow:last-child{border:0}
+.flow span{color:var(--hint)}.flow b{font-weight:700}
+.flow.total{border-top:2px solid var(--line);border-bottom:0;margin-top:4px;padding-top:12px}
+.flow.total span{color:var(--text);font-weight:700}.flow.total b{font-size:19px}
+.mtab{width:100%;border-collapse:collapse;font-size:13.5px}
+.mtab th{color:var(--hint);font-weight:600;text-align:right;padding:6px 0;font-size:12px}
+.mtab th:first-child,.mtab td:first-child{text-align:left}
+.mtab td{text-align:right;padding:9px 0;border-top:1px solid var(--line)}
+.pos{color:var(--ok)}.neg{color:var(--danger)}
+.kpis{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+.kpis div{background:rgba(255,255,255,.14);border-radius:12px;padding:8px 10px}
+.kpis small{opacity:.8;font-size:12px}.kpis b{display:block;font-size:15px}
+.link{color:var(--accent);font-weight:600;font-size:14px;float:right;text-transform:none;letter-spacing:0}
+/* dialog */
+.dlg{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.45);z-index:30;padding:20px}
+.dlg.on{display:flex}
+.dlg .box{background:var(--card);border-radius:20px;padding:18px;width:100%;max-width:360px;animation:fade .2s ease}
+.dlg h4{margin:0 0 12px;font-size:17px}
+.dlg input{width:100%;border:0;outline:0;background:var(--bg);border-radius:12px;padding:13px;font-size:16px;margin-bottom:12px}
+.dlg .row2{display:flex;gap:8px}.dlg .row2 .btn{margin:0}
+.demo{font-size:12px;text-align:center;color:var(--hint);margin:2px 0 10px}
+</style>
+</head>
+<body>
+<div id="app">
+  <div class="top">
+    <div class="month">
+      <button id="prevM" aria-label="Oldingi oy">‹</button>
+      <span id="mTitle"></span>
+      <button id="nextM" aria-label="Keyingi oy">›</button>
+    </div>
+  </div>
+  <div id="demoNote" class="demo" hidden>Brauzer rejimi: ma'lumot shu kompyuterda saqlanadi (sinov ma'lumotlari bilan)</div>
+  <main id="view"></main>
+</div>
+
+<nav>
+  <button data-tab="home" class="on"><span>🏠</span>Asosiy</button>
+  <button data-tab="report"><span>📊</span>Hisobot</button>
+  <button class="add" id="addBtn" aria-label="Qo'shish">＋</button>
+  <button data-tab="history"><span>🧾</span>Tarix</button>
+  <button data-tab="more"><span>⚙️</span>Ko'proq</button>
+</nav>
+
+<div class="scrim" id="scrim"></div>
+<div class="sheet" id="sheet"></div>
+<div id="toast"></div>
+<div class="dlg" id="dlg"><div class="box"><h4 id="dlgT"></h4><input id="dlgIn" autocomplete="off" enterkeyhint="done">
+  <div class="row2"><button class="btn ghost" id="dlgNo">Bekor</button><button class="btn" id="dlgOk">OK</button></div></div></div>
+
+<script>
+"use strict";
+/* ================= Telegram & storage ================= */
+const tg = window.Telegram && window.Telegram.WebApp;
+const IN_TG = !!(tg && tg.initData);
+if (IN_TG) { document.documentElement.classList.add("tg"); tg.ready(); tg.expand(); }
+const haptic = (t) => { try { IN_TG && tg.HapticFeedback.notificationOccurred(t); } catch (e) {} };
+
+const KV = IN_TG ? {
+  call(m, ...a) { return new Promise((ok, no) => tg.CloudStorage[m](...a, (err, res) => err ? no(err) : ok(res))); },
+  keys() { return this.call("getKeys"); },
+  getMany(k) { return k.length ? this.call("getItems", k) : Promise.resolve({}); },
+  set(k, v) { return this.call("setItem", k, v); },
+  del(k) { return this.call("removeItem", k); },
+} : {
+  P: "hisob_",
+  async keys() { return Object.keys(localStorage).filter(k => k.startsWith(this.P)).map(k => k.slice(this.P.length)); },
+  async getMany(k) { const o = {}; k.forEach(x => o[x] = localStorage.getItem(this.P + x)); return o; },
+  async set(k, v) { localStorage.setItem(this.P + k, v); },
+  async del(k) { localStorage.removeItem(this.P + k); },
+};
+
+/* ================= constants ================= */
+const MONTHS = ["Yanvar","Fevral","Mart","Aprel","May","Iyun","Iyul","Avgust","Sentabr","Oktabr","Noyabr","Dekabr"];
+const METHODS = ["Naqd","Karta","Click","Payme"];
+const METHOD_ICON = {Naqd:"💵",Karta:"💳",Click:"🔵",Payme:"🟢"};
+const KINDS = {s:"Berdim",d:"Qarz berdim",r:"Qarz qaytdi",o:"Oylik"};
+const UZS_CHIPS = [10000,20000,50000,100000,200000,500000,1000000];
+const USD_CHIPS = [10,20,50,100,200,500];
+const COLORS = ["#2f7cf6","#e5484d","#1f9d55","#f2a20c","#8e4ec6","#12a5b8","#e8590c","#d6409f","#5c7cfa","#2b8a3e"];
+const CHUNK = 3800;
+
+/* ================= state ================= */
+const S = { people: [], aliases: {}, entries: [], settings: {}, idx: {} };
+let cur = new Date(); let ym = [cur.getFullYear(), cur.getMonth() + 1];
+let tab = "home";
+let period = "6";
+
+const ymKey = (y, m) => `${y}${String(m).padStart(2, "0")}`;
+const entryYm = e => { const d = new Date(e.t * 1000); return ymKey(d.getFullYear(), d.getMonth() + 1); };
+
+async function load() {
+  const keys = await KV.keys();
+  const all = await KV.getMany(keys);
+  const j = (k, d) => { try { return all[k] ? JSON.parse(all[k]) : d; } catch (e) { return d; } };
+  S.people = j("people", []); S.aliases = j("aliases", {}); S.settings = j("settings", {});
+  S.entries = [];
+  keys.filter(k => /^m\d{6}_\d+$/.test(k)).sort().forEach(k => {
+    j(k, []).forEach(a => S.entries.push({ id: a[0], t: a[1], k: a[2], p: a[3], a: a[4], c: a[5], m: a[6], n: a[7] || "" }));
+  });
+  keys.filter(k => /^m\d{6}_\d+$/.test(k)).forEach(k => { const [mk, i] = k.slice(1).split("_"); S.idx[mk] = Math.max(S.idx[mk] || 0, +i + 1); });
+  if (!S.people.length) S.people = [{ n: "O'zim" }, { n: "Bolam" }];
+}
+const saveMeta = (k) => KV.set(k, JSON.stringify(S[k]));
+async function saveMonth(mk) {
+  const rows = S.entries.filter(e => entryYm(e) === mk).sort((a, b) => a.t - b.t)
+    .map(e => [e.id, e.t, e.k, e.p, e.a, e.c, e.m, e.n]);
+  const chunks = []; let curc = [];
+  rows.forEach(r => { const next = [...curc, r]; if (JSON.stringify(next).length > CHUNK && curc.length) { chunks.push(curc); curc = [r]; } else curc = next; });
+  if (curc.length) chunks.push(curc);
+  for (let i = 0; i < chunks.length; i++) await KV.set(`m${mk}_${i}`, JSON.stringify(chunks[i]));
+  for (let i = chunks.length; i < (S.idx[mk] || 0); i++) await KV.del(`m${mk}_${i}`);
+  S.idx[mk] = chunks.length;
+}
+
+/* ================= money & parsing ================= */
+const grp = n => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, " ");
+function fmt(a, c) {
+  if (c === "USD") { const s = a < 0 ? "-" : ""; a = Math.abs(a); const w = Math.floor(a / 100), ct = a % 100;
+    return `${s}${grp(w)}${ct ? "." + String(ct).padStart(2, "0") : ""} $`; }
+  return `${a < 0 ? "-" : ""}${grp(Math.abs(a))} so'm`;
+}
+const fmtShort = (a, c) => c === "USD" ? fmt(a, c) : a >= 1e6 ? `${+(a / 1e6).toFixed(1)} mln` : a >= 1e3 ? `${Math.round(a / 1e3)} ming` : String(a);
+const MULT = { k: 1e3, ming: 1e3, mln: 1e6, m: 1e6, million: 1e6 };
+const AMT_RE = /^\s*(\$)?\s*(\d[\d ]*(?:[.,]\d+)?)\s*(k|ming|mln|million|m)?\s*(\$|usd|dollar)?\s*$/i;
+function parseAmount(t) {
+  const m = AMT_RE.exec(t || ""); if (!m) return null;
+  let v = parseFloat(m[2].replace(/ /g, "").replace(",", ".")); if (!isFinite(v)) return null;
+  if (m[3]) v *= MULT[m[3].toLowerCase()];
+  const usd = !!(m[1] || m[4]);
+  const a = usd ? Math.round(v * 100) : Math.round(v);
+  return a > 0 && a < 1e15 ? [a, usd ? "USD" : "UZS"] : null;
+}
+const normQ = s => s.replace(/[’‘ʻʼ`´]/g, "'");
+const SUFFIX = new Set(["k","ming","mln","m","million","$","usd","dollar"]);
+function parseEntry(text) {
+  const tk = normQ(text).trim().split(/\s+/).filter(Boolean);
+  if (!tk.length) throw "Bo'sh";
+  const kw = { oylik: "o", qarz: "d", qaytdi: "r" }[tk[0].toLowerCase()];
+  const k = kw || "s", st = kw ? 1 : 0;
+  let found = null;
+  for (let i = st; i < tk.length && !found; i++) {
+    const first = parseAmount(tk[i]);
+    if (!first && !/^\$?\d/.test(tk[i])) continue;
+    let best = first ? [i + 1, first] : null, j = i + 1;
+    while (j < tk.length && j - i < 4) {
+      const t = tk[j].toLowerCase();
+      const grpOk = /^\d{3}$/.test(t) && /^\$?\d{1,3}$/.test(tk[i]) && tk.slice(i + 1, j).every(x => /^\d{3}$/.test(x));
+      if (!SUFFIX.has(t) && !grpOk) break;
+      const c = parseAmount(tk.slice(i, j + 1).join(" ")); if (!c) break;
+      best = [j + 1, c]; j++;
+    }
+    if (best) found = [i, best[0], best[1]];
+  }
+  if (!found) throw "Summani topa olmadim";
+  const [a0, a1, [a, c]] = found;
+  if (k !== "o" && a0 === st) throw "Kimga berilganini yozing";
+  const person = k === "o" ? null : tk.slice(st, a0).join(" ");
+  let m = "Naqd"; const note = [];
+  (k === "o" ? [...tk.slice(st, a0), ...tk.slice(a1)] : tk.slice(a1)).forEach(t => {
+    const mm = METHODS.find(x => x.toLowerCase() === t.toLowerCase());
+    if (mm && m === "Naqd" && k !== "o") m = mm; else note.push(t);
+  });
+  return { k, p: person, a, c, m, n: note.join(" ") };
+}
+
+/* ================= people ================= */
+const cap = s => s.trim().charAt(0).toUpperCase() + s.trim().slice(1);
+function resolvePerson(raw) {
+  const low = normQ(raw).trim().toLowerCase();
+  const p = S.people.find(x => normQ(x.n).toLowerCase() === low);
+  return p ? p.n : (S.aliases[low] || null);
+}
+function emojiFor(n) {
+  const l = normQ(n).toLowerCase();
+  const map = [["o'zim","🙂"],["ayol","👩"],["xotin","👩"],["bola","🧒"],["qiz","👧"],["o'g'l","👦"],["ona","👵"],["ota","👴"],
+    ["uka","🧑"],["aka","🧔"],["opa","👩‍🦰"],["singil","👧"],["o'rtoq","🤝"],["o'rtog","🤝"],["do'st","🤝"],["uy","🏠"]];
+  const f = map.find(([k]) => l.includes(k)); return f ? f[1] : n.trim().charAt(0).toUpperCase();
+}
+const colorFor = n => { const i = S.people.findIndex(x => x.n === n); return COLORS[(i < 0 ? 0 : i) % COLORS.length]; };
+const avatar = n => n ? `<div class="av" style="background:${colorFor(n)}22;color:${colorFor(n)}">${esc(emojiFor(n))}</div>`
+                      : `<div class="av" style="background:#1f9d5522">💵</div>`;
+async function addPerson(n) { if (!S.people.some(x => x.n === n)) { S.people.push({ n }); await saveMeta("people"); } }
+
+/* ================= helpers ================= */
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+function toast(msg) { const t = $("#toast"); t.textContent = msg; t.classList.add("on"); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove("on"), 2200); }
+const monthEntries = (y, m) => S.entries.filter(e => entryYm(e) === ymKey(y, m));
+function sumBy(list, keyFn) { const o = {}; list.forEach(e => { const k = keyFn(e); o[k] = (o[k] || 0) + e.a; }); return o; }
+function debtBalances() {
+  const o = {}; S.entries.filter(e => e.k === "d" || e.k === "r").forEach(e => { const k = e.p + "|" + e.c; o[k] = (o[k] || 0) + (e.k === "d" ? e.a : -e.a); });
+  Object.keys(o).forEach(k => { if (!o[k]) delete o[k]; }); return o;
+}
+function debtNet(list) { const o = {}; list.forEach(e => { if (e.k === "d" || e.k === "r") o[e.c] = (o[e.c] || 0) + (e.k === "d" ? e.a : -e.a); }); return o; }
+const toUZS = (a, c) => c === "USD" ? (S.settings.rate ? Math.round(a / 100 * S.settings.rate) : null) : a;
+
+async function refreshRate() {
+  const today = new Date().toISOString().slice(0, 10);
+  if (S.settings.rateDay === today && S.settings.rate) return;
+  try {
+    const r = await fetch("https://cbu.uz/uz/arkhiv-kursov-valyut/json/USD/");
+    const j = await r.json(); S.settings.rate = parseFloat(j[0].Rate); S.settings.rateDay = today;
+    await saveMeta("settings"); render();
+  } catch (e) { /* oxirgi kurs qoladi */ }
+}
+
+/* ================= views ================= */
+function render() {
+  $("#mTitle").textContent = `${MONTHS[ym[1] - 1]} ${ym[0]}`;
+  document.querySelectorAll("nav [data-tab]").forEach(b => b.classList.toggle("on", b.dataset.tab === tab));
+  $(".top").style.display = (tab === "home" || tab === "history") ? "" : "none";
+  const v = $("#view"); v.className = "fade"; void v.offsetWidth;
+  v.innerHTML = { home: viewHome, history: viewHistory, debts: viewDebts, more: viewMore, report: viewReport }[tab]();
+  bindView();
+}
+
+function viewHome() {
+  const es = monthEntries(...ym);
+  const sal = sumBy(es.filter(e => e.k === "o"), e => e.c);
+  const sp = es.filter(e => e.k === "s");
+  const spent = sumBy(sp, e => e.c);
+  let h = "";
+  if (!S.settings.infoSeen) h += `<div class="card info fade"><button class="x" id="infoX">×</button>
+    <p><b>💰 Hisoblash</b> — oylik kimga, qancha va nima uchun ketayotganini hisoblaydi.</p><ul>
+    <li><b>Valyuta:</b> "ayolim 100$" — dollar, faqat raqam — so'm. Hisobotda so'm va dollar alohida, pastida Markaziy bank kursi bo'yicha jami so'mda.</li>
+    <li><b>To'lov usuli:</b> Naqd, Karta, Click yoki Payme (faqat belgi, ilovalarga ulanmaydi). Hisobotda har bir usul bo'yicha jami.</li>
+    <li><b>Summa tugmalari:</b> 10 000 — 1 000 000 so'm, 10$ — 500$; boshqa summani qo'lda yozish mumkin.</li></ul></div>`;
+
+  // hero
+  const sU = sal.UZS || 0, spU = spent.UZS || 0, hasUSD = es.some(e => e.c === "USD");
+  const pct = sU ? Math.min(100, Math.round(spU * 100 / sU)) : 0;
+  h += `<div class="card hero"><div class="lbl">Qoldiq</div>
+    <div class="big num">${sU ? fmt(sU - spU, "UZS") : fmt(0, "UZS")}</div>
+    ${sU ? `<div class="bar"><i style="width:${pct}%"></i></div>` : ""}
+    <div class="row"><div><span class="lbl">Oylik</span><b class="num">${fmt(sU, "UZS")}</b></div>
+    <div><span class="lbl">Sarflandi${sU ? ` · ${pct}%` : ""}</span><b class="num">${fmt(spU, "UZS")}</b></div></div>
+    ${(() => { const dn = debtNet(es).UZS || 0; return dn && sU ? `<div class="sub num">Qarzga berildi: ${fmt(dn, "UZS")} → qo'lda qolgan: <b>${fmt(sU - spU - dn, "UZS")}</b></div>` : ""; })()}
+    ${hasUSD ? `<div class="sub num">Dollarda: ${[sal.USD ? "oylik " + fmt(sal.USD, "USD") : "", spent.USD ? "sarf " + fmt(spent.USD, "USD") : ""].filter(Boolean).join(" · ") || "—"}${
+      S.settings.rate ? `<br>Jami so'mda (1$ = ${grp(Math.round(S.settings.rate))}): qoldiq ${fmt(
+        (sU + (toUZS(sal.USD || 0, "USD") || 0)) - (spU + (toUZS(spent.USD || 0, "USD") || 0)), "UZS")}` : "<br>Jami so'mda: kurs mavjud emas"}</div>` : ""}
+  </div>`;
+
+  h += `<div class="card quick"><input id="qIn" placeholder="Tez yozish: ayolim 500k bozorlik" enterkeyhint="send" autocomplete="off"><button id="qGo">↑</button></div>`;
+
+  if (!es.length) return h + `<div class="card empty"><div>📭</div>Bu oyda hali yozuv yo'q.<br>Pastdagi <b>＋</b> tugmasini bosing.</div>`;
+
+  // by person (UZS-equivalent for chart)
+  const byP = {}; sp.forEach(e => { const v = toUZS(e.a, e.c); byP[e.p] = byP[e.p] || { uzs: 0, USD: 0, UZS: 0 }; byP[e.p][e.c] += e.a; byP[e.p].uzs += v ?? 0; });
+  const ps = Object.entries(byP).sort((a, b) => b[1].uzs - a[1].uzs);
+  const total = ps.reduce((s, [, v]) => s + v.uzs, 0);
+  if (ps.length) {
+    let off = 0; const R = 52, C = 2 * Math.PI * R;
+    const segs = ps.map(([n, v]) => { const len = total ? v.uzs / total * C : 0; const s = `<circle data-p="${esc(n)}" r="${R}" cx="66" cy="66" fill="none" stroke="${colorFor(n)}" stroke-width="18" stroke-dasharray="${Math.max(0, len - 2)} ${C}" stroke-dashoffset="${-off}"/>`; off += len; return s; }).join("");
+    h += `<div class="card"><h3>Kimga qancha</h3><div class="donut-wrap">
+      <div class="donut"><svg width="132" height="132">${segs}</svg><div class="c" id="dC"><b class="num">${fmtShort(total, "UZS")}</b><small>jami sarf</small></div></div>
+      <div class="legend">${ps.slice(0, 4).map(([n, v]) => `<div class="chip" style="margin:0 0 6px;display:flex;justify-content:space-between;background:none;padding:2px 0">
+        <span><span style="color:${colorFor(n)}">●</span> ${esc(n)}</span><b class="num">${total ? Math.round(v.uzs * 100 / total) : 0}%</b></div>`).join("")}</div></div>
+      <div style="margin-top:10px">${ps.map(([n, v]) => {
+        const amt = [v.UZS ? fmt(v.UZS, "UZS") : "", v.USD ? fmt(v.USD, "USD") : ""].filter(Boolean).join(" + ");
+        const share = sU && v.UZS ? `${Math.round(v.UZS * 100 / sU)}% oylikdan` : "";
+        return `<div class="prow" data-person="${esc(n)}">${avatar(n)}<div class="pinfo"><div class="n">${esc(n)}</div>
+          <div class="m"><i style="width:${total ? v.uzs * 100 / total : 0}%;background:${colorFor(n)}"></i></div></div>
+          <div class="pamt num">${amt}<small>${share}</small></div></div>`; }).join("")}</div></div>`;
+  }
+
+  // o'zim breakdown
+  const own = sp.filter(e => e.p === "O'zim");
+  if (own.length) {
+    const w = {}; own.forEach(e => { const k = ((e.n || "boshqa").split(/\s+/)[0] || "boshqa").toLowerCase() + "|" + e.c; w[k] = (w[k] || 0) + e.a; });
+    h += `<div class="card"><h3>O'zim — nimaga</h3><div class="chips">${Object.entries(w).sort((a, b) => b[1] - a[1])
+      .map(([k, a]) => { const [n, c] = k.split("|"); return `<div class="chip">${esc(n)}<b class="num">${fmtShort(a, c)}</b></div>`; }).join("")}</div></div>`;
+  }
+
+  // methods
+  const bm = sumBy(sp, e => e.m + "|" + e.c);
+  if (sp.length) h += `<div class="card"><h3>To'lov usuli</h3><div class="tiles">${METHODS.map(m => {
+    const parts = ["UZS", "USD"].filter(c => bm[m + "|" + c]).map(c => fmt(bm[m + "|" + c], c));
+    return `<div class="tile"><small>${METHOD_ICON[m]} ${m}</small><b class="num">${parts.join(" + ") || "—"}</b></div>`; }).join("")}</div></div>`;
+
+  // trend 6 months
+  const months = []; for (let i = 5; i >= 0; i--) { const d = new Date(ym[0], ym[1] - 1 - i, 1); months.push([d.getFullYear(), d.getMonth() + 1]); }
+  const vals = months.map(([y, m]) => monthEntries(y, m).filter(e => e.k === "s").reduce((s, e) => s + (toUZS(e.a, e.c) || 0), 0));
+  const mx = Math.max(...vals, 1);
+  h += `<div class="card"><h3>Oxirgi 6 oy sarfi</h3><div class="trend">${months.map(([y, m], i) =>
+    `<div class="col ${i === 5 ? "cur" : ""}"><small class="num">${vals[i] ? fmtShort(vals[i], "UZS") : ""}</small><div class="b" style="height:${Math.max(4, vals[i] / mx * 80)}%"></div><small>${MONTHS[m - 1].slice(0, 3)}</small></div>`).join("")}</div></div>`;
+  return h;
+}
+
+function periodMonths() {
+  const now = new Date(), y = now.getFullYear(), m = now.getMonth() + 1, out = [];
+  let n;
+  if (period === "all") {
+    if (!S.entries.length) return [[y, m]];
+    const first = new Date(Math.min(...S.entries.map(e => e.t)) * 1000);
+    n = (y - first.getFullYear()) * 12 + (m - first.getMonth() - 1) + 1;
+  } else if (period === "year") n = m; else n = +period;
+  for (let i = n - 1; i >= 0; i--) { const d = new Date(y, m - 1 - i, 1); out.push([d.getFullYear(), d.getMonth() + 1]); }
+  return out;
+}
+
+function viewReport() {
+  const months = periodMonths();
+  const keys = new Set(months.map(([y, m]) => ymKey(y, m)));
+  const es = S.entries.filter(e => keys.has(entryYm(e)));
+  const P = { "1": "Shu oy", "3": "3 oy", "6": "6 oy", year: `${new Date().getFullYear()}-yil`, all: "Hammasi" };
+  let h = `<div class="period">${Object.entries(P).map(([k, l]) => `<button data-per="${k}" class="${period === k ? "on" : ""}">${l}</button>`).join("")}</div>`;
+  const inc = sumBy(es.filter(e => e.k === "o"), e => e.c), out = sumBy(es.filter(e => e.k === "s"), e => e.c), dn = debtNet(es);
+  const curs = ["UZS", "USD"].filter(c => inc[c] || out[c] || dn[c]);
+  if (!curs.length) return h + `<div class="card empty"><div>📊</div>Bu davrda yozuv yo'q.</div>`;
+  const left = c => (inc[c] || 0) - (out[c] || 0), hand = c => left(c) - (dn[c] || 0);
+  const rate = S.settings.rate;
+  const allUZS = f => curs.reduce((s, c) => s + (c === "USD" ? (rate ? Math.round(f(c) / 100 * rate) : 0) : f(c)), 0);
+  const L = allUZS(left), I = allUZS(c => inc[c] || 0), O = allUZS(c => out[c] || 0), D = allUZS(c => dn[c] || 0), H = L - D;
+  const save = I ? Math.round(L * 100 / I) : null;
+  const nm = months.length;
+
+  // hero
+  h += `<div class="card hero"><div class="lbl">👛 Qo'lda qolgan · ${P[period]}</div>
+    <div class="big num">${fmt(H, "UZS")}</div>
+    ${I ? `<div class="bar"><i style="width:${Math.max(0, Math.min(100, Math.round(O * 100 / I)))}%"></i></div>` : ""}
+    <div class="kpis"><div><small>Kirim (oylik)</small><b class="num">${fmtShort(I, "UZS")}</b></div>
+      <div><small>Chiqim (sarf)</small><b class="num">${fmtShort(O, "UZS")}</b></div>
+      <div><small>Tejaldi (oylikdan)</small><b class="num">${save === null ? "—" : save + "%"}</b></div>
+      <div><small>O'rtacha oyiga sarf</small><b class="num">${fmtShort(Math.round(O / nm), "UZS")}</b></div></div>
+    ${D ? `<div class="sub">Qoldiq ${fmt(L, "UZS")}, shundan ${fmt(Math.abs(D), "UZS")} ${D > 0 ? "qarzda turibdi" : "qarzdan qaytdi"}</div>` : ""}
+    ${curs.includes("USD") ? `<div class="sub">${rate ? `Dollar so'mga Markaziy bank kursida qo'shildi (1$ = ${grp(Math.round(rate))})` : "Dollar kursi yo'q — faqat so'm hisobga olindi"}</div>` : ""}</div>`;
+
+  // pul qayerda
+  const usdNote = f => curs.includes("USD") && f("USD") ? ` <small style="color:var(--hint)">(shundan ${fmt(Math.abs(f("USD")), "USD")})</small>` : "";
+  const flowCard = (title, i, o, l, d, cur, nI, nO, nD) => `<div class="card"><h3>${title}</h3>
+    <div class="flow"><span>💵 Kirim (oylik)${nI}</span><b class="num pos">+${fmt(i, cur)}</b></div>
+    <div class="flow"><span>💸 Sarflandi${nO}</span><b class="num">−${fmt(o, cur)}</b></div>
+    <div class="flow"><span>🟢 Qoldiq</span><b class="num ${l < 0 ? "neg" : ""}">${fmt(l, cur)}</b></div>
+    ${d ? `<div class="flow"><span>🤝 ${d > 0 ? "Qarzga berildi (hali qaytmagan)" : "Qarzlar qaytdi"}${nD}</span><b class="num">${d > 0 ? "−" : "+"}${fmt(Math.abs(d), cur)}</b></div>` : ""}
+    <div class="flow total"><span>👛 Qo'lda qolgan</span><b class="num ${l - d < 0 ? "neg" : "pos"}">${fmt(l - d, cur)}</b></div></div>`;
+  if (rate || !curs.includes("USD")) h += flowCard(curs.includes("USD") ? "Pul qayerga ketdi · so'mda" : "Pul qayerga ketdi", I, O, L, D, "UZS",
+    usdNote(c => inc[c] || 0), usdNote(c => out[c] || 0), usdNote(c => dn[c] || 0));
+  else h += curs.map(c => flowCard(`Pul qayerga ketdi · ${c === "USD" ? "dollar" : "so'm"}`, inc[c] || 0, out[c] || 0, left(c), dn[c] || 0, c, "", "", "")).join("");
+  // oyma-oy
+  if (nm > 1) {
+    const rows = months.slice().reverse().map(([y, m]) => {
+      const me = es.filter(e => entryYm(e) === ymKey(y, m));
+      const i = me.filter(e => e.k === "o").reduce((s, e) => s + (toUZS(e.a, e.c) || 0), 0);
+      const o = me.filter(e => e.k === "s").reduce((s, e) => s + (toUZS(e.a, e.c) || 0), 0);
+      return `<tr><td>${MONTHS[m - 1].slice(0, 3)} ${String(y).slice(2)}</td><td class="num">${i ? fmtShort(i, "UZS") : "—"}</td><td class="num">${o ? fmtShort(o, "UZS") : "—"}</td>
+        <td class="num ${i - o < 0 ? "neg" : i ? "pos" : ""}"><b>${i || o ? fmtShort(i - o, "UZS").replace(/^-?/, i - o < 0 ? "−" : "") : "—"}</b></td></tr>`; }).join("");
+    h += `<div class="card"><h3>Oyma-oy</h3><table class="mtab"><tr><th>Oy</th><th>Oylik</th><th>Sarf</th><th>Qoldi</th></tr>${rows}</table></div>`;
+  }
+
+  // kimga qancha (davr)
+  const byP = {}; es.filter(e => e.k === "s").forEach(e => { byP[e.p] = (byP[e.p] || 0) + (toUZS(e.a, e.c) || 0); });
+  const ps = Object.entries(byP).sort((a, b) => b[1] - a[1]);
+  if (ps.length) h += `<div class="card"><h3>Kimga qancha</h3>${ps.map(([n, v]) => `<div class="prow" data-person="${esc(n)}">${avatar(n)}
+    <div class="pinfo"><div class="n">${esc(n)}</div><div class="m"><i style="width:${O ? v * 100 / O : 0}%;background:${colorFor(n)}"></i></div></div>
+    <div class="pamt num">${fmtShort(v, "UZS")}<small>${O ? Math.round(v * 100 / O) : 0}% · oyiga ~${fmtShort(Math.round(v / nm), "UZS")}</small></div></div>`).join("")}</div>`;
+
+  // qarzlar
+  const b = debtBalances(), bk = Object.keys(b);
+  h += `<div class="card"><h3>Qarzlar <button class="link" id="openDebts">Batafsil ›</button></h3>${bk.length ? bk.map(k => { const [p, c] = k.split("|");
+    return `<div class="flow"><span>${esc(emojiFor(p))} ${esc(p)}</span><b class="num debt">${fmt(b[k], c)}</b></div>`; }).join("") : `<div class="flow"><span>Hech kim qarzdor emas 🎉</span></div>`}</div>`;
+  return h;
+}
+
+function entryRow(e) {
+  const who = e.k === "o" ? "Oylik" : e.p;
+  const cls = e.k === "o" || e.k === "r" ? "plus" : e.k === "d" ? "debt" : "minus";
+  const sign = e.k === "o" || e.k === "r" ? "+" : "−";
+  const tag = e.k === "d" || e.k === "r" ? `<span class="badge">${KINDS[e.k]}</span>` : "";
+  const d = new Date(e.t * 1000);
+  return `<div class="erow" data-id="${e.id}">${avatar(e.k === "o" ? null : e.p)}<div class="pinfo">
+    <div class="n">${esc(who)}${tag}</div><div class="m2">${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}${e.k !== "o" ? " · " + METHOD_ICON[e.m] + " " + e.m : ""}${e.n ? " · " + esc(e.n) : ""}</div></div>
+    <div class="pamt num ${cls}">${sign}${fmt(e.a, e.c)}</div></div>`;
+}
+
+function viewHistory() {
+  const es = monthEntries(...ym).sort((a, b) => b.t - a.t);
+  if (!es.length) return `<div class="card empty"><div>🧾</div>Bu oyda yozuv yo'q.</div>`;
+  const days = {}; es.forEach(e => { const d = new Date(e.t * 1000); const k = `${d.getDate()} ${MONTHS[d.getMonth()]}`; (days[k] = days[k] || []).push(e); });
+  return Object.entries(days).map(([d, list]) => `<div class="day">${d}</div><div class="card" style="padding:4px 14px">${list.map(entryRow).join("")}</div>`).join("")
+    + `<div class="demo">Yozuvni o'chirish uchun ustiga bosing</div>`;
+}
+
+function viewDebts() {
+  const b = debtBalances(); const keys = Object.keys(b);
+  let h = `<button class="link" id="backRep" style="float:none;display:block;margin:4px 2px 10px">‹ Hisobot</button><div class="card hero"><div class="lbl">Qaytmagan qarzlar</div><div class="big num">${
+    ["UZS", "USD"].map(c => keys.filter(k => k.endsWith("|" + c)).reduce((s, k) => s + b[k], 0)).map((v, i) => v ? fmt(v, ["UZS", "USD"][i]) : "").filter(Boolean).join(" + ") || "Yo'q 🎉"}</div>
+    <div class="sub">Qarz oylik sarfga qo'shilmaydi — alohida hisoblanadi</div></div>`;
+  if (!keys.length) return h + `<div class="card empty"><div>🤝</div>Hech kim qarzdor emas.<br>Qarz berish: <b>＋ → Qarz berdim</b></div>`;
+  h += `<div class="card" style="padding:4px 14px">` + keys.sort((x, y) => b[y] - b[x]).map(k => { const [p, c] = k.split("|");
+    return `<div class="prow" data-repay="${esc(p)}" data-cur="${c}">${avatar(p)}<div class="pinfo"><div class="n">${esc(p)}</div><div class="m2" style="color:var(--hint);font-size:13px">Bosing → qaytdi deb yozish</div></div>
+      <div class="pamt num debt">${fmt(b[k], c)}</div></div>`; }).join("") + `</div>`;
+  const hist = S.entries.filter(e => e.k === "d" || e.k === "r").sort((a, b) => b.t - a.t).slice(0, 20);
+  return h + `<div class="day">Qarzlar tarixi</div><div class="card" style="padding:4px 14px">${hist.map(entryRow).join("")}</div>`;
+}
+
+function viewMore() {
+  return `<div class="card" style="padding:4px 16px">
+    <button class="list-btn" id="mDebts"><span>🤝</span><div>Qarzlar<small>Kim qancha qarzdor</small></div>›</button>
+    <button class="list-btn" id="mPeople"><span>👥</span><div>Odamlar<small>${S.people.length} ta · qo'shish va nomini o'zgartirish</small></div>›</button>
+    <button class="list-btn" id="mExcel"><span>📊</span><div>Excel yuklab olish<small>${MONTHS[ym[1] - 1]} oyi yozuvlari (.csv)</small></div>›</button>
+    <button class="list-btn" id="mBackup"><span>💾</span><div>Zaxira fayl<small>Hamma ma'lumot bitta faylda</small></div>›</button>
+    <button class="list-btn" id="mRestore"><span>♻️</span><div>Zaxiradan tiklash<small>Avval saqlangan faylni yuklash</small></div>›</button>
+    <button class="list-btn" id="mRate"><span>💱</span><div>Dollar kursi<small>${S.settings.rate ? `1 $ = ${grp(Math.round(S.settings.rate))} so'm (Markaziy bank, ${S.settings.rateDay || ""})` : "Kurs hali olinmagan"}</small></div>›</button>
+    <button class="list-btn" id="mHelp"><span>ℹ️</span><div>Yordam<small>Qanday ishlatiladi</small></div>›</button>
+  </div>
+  ${IN_TG ? "" : `<div class="card" style="padding:4px 16px"><button class="list-btn" id="mWipe"><span>🧹</span><div>Sinov ma'lumotlarini tozalash<small>Faqat brauzer rejimida</small></div>›</button></div>`}
+  <div class="demo">Ma'lumotlar ${IN_TG ? "Telegram bulutida, faqat sizning akkauntingizda" : "shu brauzerda"} saqlanadi · ${S.entries.length} ta yozuv</div>
+  <input type="file" id="fileIn" accept=".json,application/json" hidden>`;
+}
+
+/* ================= interactions ================= */
+function bindView() {
+  const q = $("#qIn");
+  if (q) { const go = () => quickAdd(q.value); $("#qGo").onclick = go; q.onkeydown = e => { if (e.key === "Enter") go(); }; }
+  const ix = $("#infoX"); if (ix) ix.onclick = async () => { S.settings.infoSeen = true; await saveMeta("settings"); render(); };
+  document.querySelectorAll("[data-person]").forEach(el => el.onclick = () => personSheet(el.dataset.person));
+  document.querySelectorAll(".donut circle").forEach(c => c.onclick = () => personSheet(c.dataset.p));
+  document.querySelectorAll(".erow").forEach(el => el.onclick = () => entrySheet(+el.dataset.id));
+  document.querySelectorAll("[data-repay]").forEach(el => el.onclick = () => addSheet({ k: "r", p: el.dataset.repay, c: el.dataset.cur }));
+  const on = (id, f) => { const el = $("#" + id); if (el) el.onclick = f; };
+  document.querySelectorAll("[data-per]").forEach(b => b.onclick = () => { period = b.dataset.per; render(); });
+  const goDebts = () => { tab = "debts"; render(); window.scrollTo(0, 0); };
+  on("openDebts", goDebts); on("mDebts", goDebts);
+  on("backRep", () => { tab = "report"; render(); });
+  on("mPeople", peopleSheet); on("mExcel", exportCSV); on("mBackup", exportBackup);
+  on("mRestore", () => $("#fileIn").click()); on("mHelp", helpSheet);
+  on("mRate", async () => { S.settings.rateDay = null; await refreshRate(); toast(S.settings.rate ? "Kurs yangilandi" : "Kursni olib bo'lmadi"); render(); });
+  on("mWipe", async () => { if (!(await askYes("Hamma sinov ma'lumotlari o'chirilsinmi?"))) return; for (const k of await KV.keys()) await KV.del(k); location.reload(); });
+  const fi = $("#fileIn"); if (fi) fi.onchange = () => restoreBackup(fi.files[0]);
+}
+
+async function quickAdd(text) {
+  if (!text.trim()) return;
+  let p; try { p = parseEntry(text); } catch (err) { toast(`${err}. Misol: ayolim 500k bozorlik`); haptic("error"); return; }
+  if (p.k === "o") return saveEntry(p);
+  const known = resolvePerson(p.p);
+  if (known) { p.p = known; return saveEntry(p); }
+  confirmPersonSheet(p);
+}
+
+async function saveEntry(p, at) {
+  if (p.k === "r") {
+    const owed = debtBalances()[p.p + "|" + p.c] || 0;
+    if (p.a > owed) { toast(`${p.p}ning qarzi faqat ${owed ? fmt(owed, p.c) : "yo'q"}`); haptic("error"); return false; }
+  }
+  const e = { id: Date.now(), t: Math.floor((at || Date.now()) / 1000), k: p.k, p: p.k === "o" ? null : p.p, a: p.a, c: p.c, m: p.k === "o" ? "Naqd" : p.m, n: p.n || "" };
+  S.entries.push(e); await saveMonth(entryYm(e));
+  haptic("success");
+  toast(`✅ Saqlandi: ${e.k === "o" ? "Oylik" : e.p} — ${fmt(e.a, e.c)}`);
+  const d = new Date(e.t * 1000); ym = [d.getFullYear(), d.getMonth() + 1];
+  closeSheet(); render(); return true;
+}
+
+/* ================= sheets ================= */
+function openSheet(html, bind) {
+  const s = $("#sheet"); s.innerHTML = `<div class="grab"></div>` + html; s.scrollTop = 0;
+  s.classList.add("on"); $("#scrim").classList.add("on");
+  if (IN_TG) { tg.BackButton.show(); }
+  bind && bind(s);
+}
+function closeSheet() { $("#sheet").classList.remove("on"); $("#scrim").classList.remove("on"); if (IN_TG) tg.BackButton.hide(); }
+$("#scrim").onclick = closeSheet;
+if (IN_TG) tg.BackButton.onClick(closeSheet);
+
+function addSheet(pre = {}) {
+  const st = { k: pre.k || "s", p: pre.p || null, c: pre.c || "UZS", a: "", m: "Naqd", n: "" };
+  const draw = () => {
+    const people = S.people.map(x => x.n);
+    const chips = st.c === "USD" ? USD_CHIPS.map(v => [v * 100, v + "$"]) : UZS_CHIPS.map(v => [v, grp(v)]);
+    openSheet(`<h2>Yangi yozuv</h2>
+      <div class="field"><div class="seg" id="kSeg">${Object.entries({ s: "💸 Berdim", o: "💵 Oylik", d: "🤝 Qarz berdim", r: "↩️ Qarz qaytdi" })
+        .map(([k, l]) => `<button data-k="${k}" class="${st.k === k ? "on" : ""}">${l}</button>`).join("")}</div></div>
+      ${st.k === "o" ? "" : `<div class="field"><label>${st.k === "r" ? "Kim qaytardi?" : "Kimga?"}</label><div class="chips" id="pCh">${people.map(n =>
+        `<button class="chip ${st.p === n ? "on" : ""}" data-p="${esc(n)}">${esc(emojiFor(n))} ${esc(n)}</button>`).join("")}<button class="chip" id="pNew">＋ Yangi</button></div></div>`}
+      <div class="field"><label>Summa</label>
+        <div class="amount"><input id="aIn" inputmode="decimal" placeholder="0" value="${esc(st.a)}">
+          <div class="cur"><button data-c="UZS" class="${st.c === "UZS" ? "on" : ""}">so'm</button><button data-c="USD" class="${st.c === "USD" ? "on" : ""}">$</button></div></div>
+        <div class="chips" id="aCh">${chips.map(([v, l]) => `<button class="chip" data-a="${v}">${l}</button>`).join("")}</div></div>
+      ${st.k === "o" ? "" : `<div class="field"><label>To'lov usuli</label><div class="chips" id="mCh">${METHODS.map(m =>
+        `<button class="chip ${st.m === m ? "on" : ""}" data-m="${m}">${METHOD_ICON[m]} ${m}</button>`).join("")}</div></div>`}
+      <div class="field"><label>Izoh — nima uchun?</label><textarea class="note" id="nIn" rows="2" placeholder="masalan: bozorlik, bog'cha to'lovi">${esc(st.n)}</textarea></div>
+      <button class="btn" id="saveB">Saqlash</button>`, s => {
+      const sync = () => { st.a = $("#aIn").value; st.n = $("#nIn").value; };
+      s.querySelectorAll("#kSeg button").forEach(b => b.onclick = () => { sync(); st.k = b.dataset.k; draw(); });
+      s.querySelectorAll("#pCh [data-p]").forEach(b => b.onclick = () => { sync(); st.p = b.dataset.p; draw(); });
+      const pn = $("#pNew"); if (pn) pn.onclick = async () => { sync(); const n = await askText("Yangi odamning nomi", "", "masalan: Ukam"); if (n) { const nn = cap(normQ(n)); await addPerson(nn); st.p = nn; } draw(); };
+      s.querySelectorAll(".cur button").forEach(b => b.onclick = () => { sync(); st.c = b.dataset.c; st.a = ""; draw(); });
+      s.querySelectorAll("#aCh [data-a]").forEach(b => b.onclick = () => { const v = +b.dataset.a; $("#aIn").value = st.c === "USD" ? v / 100 : grp(v); });
+      s.querySelectorAll("#mCh [data-m]").forEach(b => b.onclick = () => { sync(); st.m = b.dataset.m; draw(); });
+      $("#saveB").onclick = async () => {
+        sync();
+        if (st.k !== "o" && !st.p) { toast("Kimga ekanini tanlang"); haptic("error"); return; }
+        const pa = parseAmount(st.a + (st.c === "USD" ? "$" : ""));
+        if (!pa || pa[1] !== st.c) { toast("Summani kiriting"); haptic("error"); return; }
+        await saveEntry({ k: st.k, p: st.p, a: pa[0], c: st.c, m: st.m, n: st.n.trim() });
+      };
+    });
+  };
+  draw();
+}
+
+function confirmPersonSheet(p) {
+  const name = cap(p.p);
+  openSheet(`<h2>«${esc(name)}» kim?</h2><p style="color:var(--hint);margin-top:-6px">Bu nom ro'yxatda yo'q. Yangi odammi yoki kimdir boshqasining nomimi?</p>
+    <button class="btn" id="cNew">＋ Yangi odam: ${esc(name)}</button>
+    <div class="field" style="margin-top:16px"><label>Yoki bu —</label><div class="chips">${S.people.map((x, i) =>
+      `<button class="chip" data-i="${i}">${esc(emojiFor(x.n))} ${esc(x.n)}</button>`).join("")}</div></div>`, s => {
+    $("#cNew").onclick = async () => { await addPerson(name); p.p = name; saveEntry(p); };
+    s.querySelectorAll("[data-i]").forEach(b => b.onclick = async () => {
+      const target = S.people[+b.dataset.i].n; S.aliases[normQ(p.p).toLowerCase()] = target; await saveMeta("aliases");
+      p.p = target; saveEntry(p);
+    });
+  });
+}
+
+function personSheet(n) {
+  const es = monthEntries(...ym).filter(e => e.p === n).sort((a, b) => b.t - a.t);
+  const t = sumBy(es.filter(e => e.k === "s"), e => e.c);
+  openSheet(`<div style="display:flex;align-items:center;gap:12px;margin-bottom:14px">${avatar(n)}<div><h2 style="margin:0">${esc(n)}</h2>
+    <small style="color:var(--hint)">${MONTHS[ym[1] - 1]} ${ym[0]} · ${es.length} ta yozuv</small></div></div>
+    <div class="card hero" style="margin-bottom:12px"><div class="lbl">Jami berilgan</div><div class="big num" style="margin:0">${
+      ["UZS", "USD"].filter(c => t[c]).map(c => fmt(t[c], c)).join(" + ") || "0 so'm"}</div></div>
+    <div style="padding:0 2px">${es.map(entryRow).join("") || `<div class="empty">Yozuv yo'q</div>`}</div>
+    <button class="btn ghost" id="pAdd" style="margin-top:12px">＋ ${esc(n)} uchun yozish</button>`, s => {
+    s.querySelectorAll(".erow").forEach(el => el.onclick = () => entrySheet(+el.dataset.id));
+    $("#pAdd").onclick = () => addSheet({ p: n });
+  });
+}
+
+function entrySheet(id) {
+  const e = S.entries.find(x => x.id === id); if (!e) return;
+  openSheet(`<h2>Yozuv</h2><div style="padding:0 2px 12px">${entryRow(e)}</div>
+    <p style="color:var(--hint);font-size:13px;margin:0 0 14px">${new Date(e.t * 1000).toLocaleString("uz-UZ")}</p>
+    <button class="btn red" id="eDel">🗑 O'chirish</button><button class="btn ghost" id="eNo">Yopish</button>`, () => {
+    $("#eNo").onclick = closeSheet;
+    $("#eDel").onclick = async () => {
+      const mk = entryYm(e); S.entries = S.entries.filter(x => x.id !== id); await saveMonth(mk);
+      haptic("warning"); toast("🗑 O'chirildi"); closeSheet(); render();
+    };
+  });
+}
+
+function peopleSheet() {
+  openSheet(`<h2>Odamlar</h2><div>${S.people.map((x, i) => `<div class="prow" data-i="${i}">${avatar(x.n)}<div class="pinfo"><div class="n">${esc(x.n)}</div></div><span style="color:var(--hint)">✏️</span></div>`).join("")}</div>
+    <button class="btn" id="ppAdd" style="margin-top:12px">＋ Odam qo'shish</button>`, s => {
+    s.querySelectorAll("[data-i]").forEach(el => el.onclick = async () => {
+      const old = S.people[+el.dataset.i].n; const n = await askText("Yangi nom", old); if (!n || n === old) return;
+      const nn = cap(normQ(n)); S.people[+el.dataset.i].n = nn;
+      const months = new Set(); S.entries.forEach(e => { if (e.p === old) { e.p = nn; months.add(entryYm(e)); } });
+      Object.keys(S.aliases).forEach(k => { if (S.aliases[k] === old) S.aliases[k] = nn; });
+      await saveMeta("people"); await saveMeta("aliases"); for (const m of months) await saveMonth(m);
+      peopleSheet(); render();
+    });
+    $("#ppAdd").onclick = async () => { const n = await askText("Yangi odam", "", "masalan: Ukam"); if (n) { await addPerson(cap(normQ(n))); peopleSheet(); } };
+  });
+}
+
+function helpSheet() {
+  openSheet(`<h2>Qanday ishlatiladi</h2>
+    <div class="card info" style="margin-bottom:12px"><ul style="padding-left:16px">
+    <li><b>Valyuta:</b> "ayolim 100$" — dollar, faqat raqam — so'm. Hisobotda so'm va dollar alohida, pastida Markaziy bank kursi bo'yicha jami so'mda.</li>
+    <li><b>To'lov usuli:</b> Naqd, Karta, Click yoki Payme (faqat belgi, ilovalarga ulanmaydi).</li>
+    <li><b>Summa tugmalari:</b> 10 000 — 1 000 000 so'm, 10$ — 500$; boshqa summani qo'lda yozish mumkin.</li></ul></div>
+    <p><b>Tez yozish</b> (Asosiy sahifadagi qator):</p>
+    <div class="chips" style="margin-bottom:14px">${["ayolim 500k bozorlik", "o'zim 25000 taksi", "bolam 100$ click kiyim", "oylik 8mln", "qarz o'rtog'im 1mln", "qaytdi o'rtog'im 500k"]
+      .map(x => `<span class="chip">${x}</span>`).join("")}</div>
+    <p>Yoki pastdagi katta <b>＋</b> tugmasi bilan — tugmalar orqali.</p>
+    <button class="btn ghost" id="hOk">Tushunarli</button>`, () => $("#hOk").onclick = closeSheet);
+}
+
+/* ================= dialogs (Telegram'da prompt ishlamaydi) ================= */
+function askText(title, value = "", placeholder = "") {
+  return new Promise(res => {
+    const d = $("#dlg"), inp = $("#dlgIn"); $("#dlgT").textContent = title; inp.value = value; inp.placeholder = placeholder;
+    d.classList.add("on"); setTimeout(() => inp.focus(), 50);
+    const done = v => { d.classList.remove("on"); res(v); };
+    $("#dlgOk").onclick = () => done(inp.value.trim() || null);
+    $("#dlgNo").onclick = () => done(null);
+    inp.onkeydown = e => { if (e.key === "Enter") done(inp.value.trim() || null); };
+  });
+}
+function askYes(msg) {
+  if (IN_TG && tg.showConfirm) return new Promise(res => tg.showConfirm(msg, ok => res(!!ok)));
+  return Promise.resolve(confirm(msg));
+}
+
+/* ================= export / backup ================= */
+function download(name, text, type) {
+  const blob = new Blob([text], { type }); const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+}
+function exportCSV() {
+  const rows = [["Sana", "Turi", "Kim", "Summa", "Valyuta", "To'lov", "Izoh"]];
+  monthEntries(...ym).sort((a, b) => a.t - b.t).forEach(e => rows.push([new Date(e.t * 1000).toLocaleString("ru-RU"), KINDS[e.k], e.p || "",
+    e.c === "USD" ? (e.a / 100).toFixed(2) : e.a, e.c === "USD" ? "$" : "so'm", e.k === "o" ? "" : e.m, e.n]));
+  const csv = "﻿" + rows.map(r => r.map(v => { v = String(v); if (/^[=+\-@]/.test(v)) v = "'" + v; return /[;"\n]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v; }).join(";")).join("\n");
+  download(`hisoblash-${ymKey(...ym)}.csv`, csv, "text/csv"); toast("📊 Fayl tayyor");
+}
+function exportBackup() {
+  download(`hisoblash-zaxira-${new Date().toISOString().slice(0, 10)}.json`,
+    JSON.stringify({ v: 1, people: S.people, aliases: S.aliases, entries: S.entries }), "application/json");
+  toast("💾 Zaxira fayl tayyor");
+}
+async function restoreBackup(file) {
+  if (!file) return;
+  try {
+    const d = JSON.parse(await file.text()); if (d.v !== 1 || !Array.isArray(d.entries)) throw 0;
+    if (!(await askYes(`${d.entries.length} ta yozuv tiklansinmi? Hozirgi ma'lumotlar almashtiriladi.`))) return;
+    const oldMonths = new Set(S.entries.map(entryYm));
+    S.people = d.people; S.aliases = d.aliases || {}; S.entries = d.entries;
+    await saveMeta("people"); await saveMeta("aliases");
+    const months = new Set([...oldMonths, ...S.entries.map(entryYm)]); for (const m of months) await saveMonth(m);
+    toast("♻️ Tiklandi"); render();
+  } catch (e) { toast("Bu fayl zaxira emas"); }
+}
+
+/* ================= demo data (faqat brauzerda) ================= */
+async function seedDemo() {
+  if (IN_TG || S.entries.length || (await KV.keys()).includes("demo")) return;
+  await KV.set("demo", "1");
+  S.people = ["O'zim", "Bolam", "Ayolim", "Ota-onam", "Ukam", "O'rtog'im"].map(n => ({ n })); await saveMeta("people");
+  const now = new Date(); let id = 1;
+  const add = (mo, day, k, p, a, c, m, n) => { const d = new Date(now.getFullYear(), now.getMonth() - mo, day, 9 + (id % 10), (id * 7) % 60);
+    if (d > now) return; S.entries.push({ id: id++, t: Math.floor(d / 1000), k, p, a, c, m, n }); };
+  for (let mo = 0; mo < 6; mo++) {
+    const f = 1 + (mo % 3) * 0.12;
+    add(mo, 1, "o", null, 8000000, "UZS", "Naqd", "");
+    add(mo, 2, "s", "Ayolim", Math.round(2500000 * f / 1000) * 1000, "UZS", "Click", "bozorlik va uy");
+    add(mo, 3, "s", "Bolam", 450000, "UZS", "Payme", "bog'cha to'lovi");
+    add(mo, 5, "s", "Ota-onam", 1000000, "UZS", "Naqd", "dori va xarajat");
+    add(mo, 7, "s", "O'zim", 25000, "UZS", "Naqd", "taksi");
+    add(mo, 8, "s", "O'zim", 45000, "UZS", "Karta", "tushlik");
+    add(mo, 11, "s", "O'zim", 30000, "UZS", "Naqd", "taksi");
+    add(mo, 12, "s", "O'zim", 150000, "UZS", "Click", "telefon to'lovi");
+    add(mo, 14, "s", "Bolam", Math.round(300000 * f / 1000) * 1000, "UZS", "Karta", "kiyim");
+    add(mo, 15, "s", "O'zim", 55000, "UZS", "Karta", "tushlik");
+  }
+  add(0, 4, "s", "Ota-onam", 10000, "USD", "Naqd", "sovg'a");
+  add(0, 6, "s", "Ukam", 300000, "UZS", "Click", "telefon sotib olishga yordam");
+  add(1, 9, "d", "O'rtog'im", 1000000, "UZS", "Naqd", "mashina ta'miri");
+  add(0, 2, "r", "O'rtog'im", 400000, "UZS", "Karta", "");
+  for (const m of new Set(S.entries.map(entryYm))) await saveMonth(m);
+}
+
+/* ================= boot ================= */
+document.querySelectorAll("nav [data-tab]").forEach(b => b.onclick = () => { tab = b.dataset.tab; render(); window.scrollTo(0, 0); });
+$("#addBtn").onclick = () => addSheet();
+$("#prevM").onclick = () => { const d = new Date(ym[0], ym[1] - 2, 1); ym = [d.getFullYear(), d.getMonth() + 1]; render(); };
+$("#nextM").onclick = () => { const d = new Date(ym[0], ym[1], 1); ym = [d.getFullYear(), d.getMonth() + 1]; render(); };
+(async () => {
+  await load(); await seedDemo();
+  if (!IN_TG) $("#demoNote").hidden = false;
+  render(); refreshRate();
+})();
+</script>
+</body>
+</html>
